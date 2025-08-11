@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM 系統 (完整功能版)</title>
+    
+    <!-- CSS 樣式內嵌於此 -->
+    <style>
+        /* 基本樣式 */
+        body {
+            font-family: 'Microsoft JhengHei', '微軟正黑體', 'PingFang TC', sans-serif;
+            margin: 0;
+            background-color: #f4f7f9;
+            color: #333;
+        }
+
+        /* 頂部 Header */
+        .main-header {
+            display: flex;
+            align-items: center;
+            padding: 10px 20px;
+            background-color: #fff;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .search-bar input {
+            padding: 8px 12px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            min-width: 300px;
+            margin-left: 20px;
+        }
+
+        /* 按鈕導覽列 */
+        .main-nav {
+            background-color: #005a9e;
+            padding: 0 15px;
+        }
+
+        .main-nav ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+        }
+
+        .main-nav ul li a {
+            display: block;
+            padding: 14px 20px;
+            text-decoration: none;
+            color: white;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        .main-nav ul li a:hover {
+            background-color: #004a80;
+        }
+
+        /* 目前選中的按鈕樣式 */
+        .main-nav ul li.active {
+            background-color: #fff;
+        }
+        .main-nav ul li.active a {
+            color: #005a9e;
+            font-weight: bold;
+        }
+
+        /* 主要內容區 */
+        .content {
+            padding: 20px;
+        }
+
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .content-header h1 {
+            margin: 0;
+            font-size: 28px;
+        }
+        
+        /* 表單樣式 */
+        .form-container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-container h3 { margin-top: 0; }
+        .form-container input, .form-container select {
+            display: block;
+            width: calc(100% - 24px);
+            padding: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        /* 按鈕樣式 */
+        .btn {
+            padding: 10px 18px;
+            font-size: 14px;
+            border: 1px solid #ccc;
+            background-color: #f7f7f7;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-left: 10px;
+            transition: background-color 0.3s;
+        }
+        .btn:hover { background-color: #e9e9e9; }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+        .btn-primary:hover { background-color: #0069d9; }
+
+        /* 表格樣式 */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        .data-table th { background-color: #f2f2f2; }
+        .data-table tfoot td {
+            font-weight: bold;
+            background-color: #f9f9f9;
+        }
+        .delete-btn {
+            color: #dc3545;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="main-header">
+        <div class="logo">My CRM</div>
+        <div class="search-bar">
+            <input type="text" placeholder="搜尋...">
+        </div>
+    </header>
+
+    <nav class="main-nav">
+        <ul>
+            <li><a href="#opportunities">商機</a></li>
+            <li><a href="#customers">客戶</a></li>
+            <li><a href="#projects">專案</a></li>
+            <li><a href="#maintenance">維護</a></li>
+        </ul>
+    </nav>
+
+    <main class="content" id="main-content">
+        <!-- 內容會由 JavaScript 動態產生於此 -->
+    </main>
+
+    <!-- JavaScript 程式碼內嵌於此 -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const mainContent = document.getElementById('main-content');
+            const navItems = document.querySelectorAll('.main-nav li');
+
+            // =======================================================
+            // 資料庫核心 (使用瀏覽器的 localStorage)
+            // =======================================================
+            let db = {};
+
+            function initDatabase() {
+                const localData = localStorage.getItem('myCrmDb');
+                if (localData) {
+                    db = JSON.parse(localData);
+                } else {
+                    // 如果沒有資料，建立一些範例
+                    db = {
+                        opportunities: [
+                            { id: 1, name: "A公司網站建置案", customer: "A股份有限公司", amount: 500000, actualAmount: 500000, stage: "已成交", owner: "王小明" },
+                            { id: 2, name: "B集團系統升級", customer: "B科技集團", amount: 1200000, actualAmount: 0, stage: "需求分析", owner: "陳大文" }
+                        ],
+                        customers: [
+                            { id: 3, name: "A股份有限公司", contact: "林經理", phone: "02-1234-5678" },
+                            { id: 4, name: "C設計工作室", contact: "陳設計師", phone: "0912-345-678" }
+                        ],
+                        projects: [
+                            { id: 5, name: "A公司官網上線", customer: "A股份有限公司", status: "進行中", manager: "張三" },
+                            { id: 6, name: "B集團ERP導入", customer: "B科技集團", status: "驗收", manager: "李四" }
+                        ],
+                        maintenance: [
+                            { id: 7, ticket: "T20250811-001", customer: "A股份有限公司", subject: "網站無法登入", status: "處理中" },
+                            { id: 8, ticket: "T20250810-005", customer: "C設計工作室", subject: "圖片顯示異常", status: "已結案" }
+                        ]
+                    };
+                    saveDb();
+                }
+            }
+
+            function saveDb() {
+                localStorage.setItem('myCrmDb', JSON.stringify(db));
+            }
+
+            // =======================================================
+            // 頁面渲染邏輯 (產生 HTML)
+            // =======================================================
+            function renderOpportunities() {
+                // 計算合計金額
+                const totalAmount = db.opportunities.reduce((sum, opp) => sum + (opp.amount || 0), 0);
+                const totalActualAmount = db.opportunities.reduce((sum, opp) => sum + (opp.actualAmount || 0), 0);
+
+                const tableRows = db.opportunities.map(opp => `
+                    <tr>
+                        <td>${opp.name}</td>
+                        <td>${opp.customer}</td>
+                        <td>$${opp.amount.toLocaleString()}</td>
+                        <td>$${(opp.actualAmount || 0).toLocaleString()}</td>
+                        <td>${opp.stage}</td>
+                        <td>${opp.owner}</td>
+                        <td><button class="delete-btn" data-id="${opp.id}" data-type="opportunities">刪除</button></td>
+                    </tr>
+                `).join('');
+
+                mainContent.innerHTML = `
+                    <div class="form-container" id="add-form" style="display: none;">
+                        <h3>新增商機</h3>
+                        <input type="text" id="opp-name" placeholder="商機名稱" required>
+                        <input type="text" id="opp-customer" placeholder="客戶名稱" required>
+                        <input type="number" id="opp-amount" placeholder="預計金額" required>
+                        <input type="number" id="opp-actual-amount" placeholder="已銷售金額">
+                        <input type="text" id="opp-owner" placeholder="負責人" required>
+                        <button id="save-btn" data-type="opportunities" class="btn btn-primary">儲存</button>
+                        <button id="cancel-btn" class="btn">取消</button>
+                    </div>
+                    <div class="content-header">
+                        <h1>商機管理</h1>
+                        <button id="show-add-form-btn" class="btn btn-primary">新增商機</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>商機名稱</th><th>客戶名稱</th><th>預計金額</th><th>已銷售金額</th><th>階段</th><th>負責人</th><th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" style="text-align: right;">合計</td>
+                                <td>$${totalAmount.toLocaleString()}</td>
+                                <td>$${totalActualAmount.toLocaleString()}</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                `;
+            }
+
+            function renderCustomers() {
+                const tableRows = db.customers.map(cust => `
+                    <tr>
+                        <td>${cust.name}</td>
+                        <td>${cust.contact}</td>
+                        <td>${cust.phone}</td>
+                        <td><button class="delete-btn" data-id="${cust.id}" data-type="customers">刪除</button></td>
+                    </tr>
+                `).join('');
+
+                mainContent.innerHTML = `
+                    <div class="form-container" id="add-form" style="display: none;">
+                        <h3>新增客戶</h3>
+                        <input type="text" id="cust-name" placeholder="客戶名稱" required>
+                        <input type="text" id="cust-contact" placeholder="聯絡人" required>
+                        <input type="text" id="cust-phone" placeholder="電話" required>
+                        <button id="save-btn" data-type="customers" class="btn btn-primary">儲存</button>
+                        <button id="cancel-btn" class="btn">取消</button>
+                    </div>
+                    <div class="content-header">
+                        <h1>客戶列表</h1>
+                        <button id="show-add-form-btn" class="btn btn-primary">新增客戶</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>客戶名稱</th><th>聯絡人</th><th>電話</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                `;
+            }
+
+            function renderProjects() {
+                const tableRows = db.projects.map(proj => `
+                    <tr>
+                        <td>${proj.name}</td>
+                        <td>${proj.customer}</td>
+                        <td>${proj.status}</td>
+                        <td>${proj.manager}</td>
+                        <td><button class="delete-btn" data-id="${proj.id}" data-type="projects">刪除</button></td>
+                    </tr>
+                `).join('');
+
+                mainContent.innerHTML = `
+                    <div class="form-container" id="add-form" style="display: none;">
+                        <h3>新增專案</h3>
+                        <input type="text" id="proj-name" placeholder="專案名稱" required>
+                        <input type="text" id="proj-customer" placeholder="客戶名稱" required>
+                        <input type="text" id="proj-manager" placeholder="專案經理" required>
+                         <select id="proj-status">
+                            <option value="預計">預計</option>
+                            <option value="進行中">進行中</option>
+                            <option value="驗收">驗收</option>
+                        </select>
+                        <button id="save-btn" data-type="projects" class="btn btn-primary">儲存</button>
+                        <button id="cancel-btn" class="btn">取消</button>
+                    </div>
+                    <div class="content-header">
+                        <h1>專案列表</h1>
+                        <button id="show-add-form-btn" class="btn btn-primary">新增專案</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>專案名稱</th><th>客戶</th><th>狀態</th><th>專案經理</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                `;
+            }
+
+            function renderMaintenance() {
+                const tableRows = db.maintenance.map(maint => `
+                    <tr>
+                        <td>${maint.ticket}</td>
+                        <td>${maint.customer}</td>
+                        <td>${maint.subject}</td>
+                        <td>${maint.status}</td>
+                        <td><button class="delete-btn" data-id="${maint.id}" data-type="maintenance">刪除</button></td>
+                    </tr>
+                `).join('');
+
+                mainContent.innerHTML = `
+                     <div class="form-container" id="add-form" style="display: none;">
+                        <h3>新增維護單</h3>
+                        <input type="text" id="maint-customer" placeholder="客戶名稱" required>
+                        <input type="text" id="maint-subject" placeholder="主旨" required>
+                        <select id="maint-status">
+                            <option value="處理中">處理中</option>
+                            <option value="待回覆">待回覆</option>
+                            <option value="已結案">已結案</option>
+                        </select>
+                        <button id="save-btn" data-type="maintenance" class="btn btn-primary">儲存</button>
+                        <button id="cancel-btn" class="btn">取消</button>
+                    </div>
+                    <div class="content-header">
+                        <h1>維護記錄</h1>
+                        <button id="show-add-form-btn" class="btn btn-primary">新增維護單</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>單號</th><th>客戶</th><th>主旨</th><th>狀態</th><th>操作</th></tr>
+                        </thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>
+                `;
+            }
+
+            // =======================================================
+            // 路由與頁面切換
+            // =======================================================
+            function loadPage() {
+                const pageId = window.location.hash.substring(1) || 'opportunities';
+
+                if (pageId === 'opportunities') renderOpportunities();
+                else if (pageId === 'customers') renderCustomers();
+                else if (pageId === 'projects') renderProjects();
+                else if (pageId === 'maintenance') renderMaintenance();
+                else renderOpportunities(); // 預設頁面
+                
+                updateActiveNav(pageId);
+            }
+
+            function updateActiveNav(pageId) {
+                navItems.forEach(item => {
+                    const linkId = item.querySelector('a').getAttribute('href').substring(1);
+                    item.classList.toggle('active', linkId === pageId);
+                });
+            }
+
+            // =======================================================
+            // 事件監聽 (使用事件委派)
+            // =======================================================
+            window.addEventListener('hashchange', loadPage);
+
+            mainContent.addEventListener('click', function(e) {
+                const target = e.target;
+
+                // 點擊「新增...」按鈕
+                if (target.id === 'show-add-form-btn') {
+                    document.getElementById('add-form').style.display = 'block';
+                }
+                // 點擊「取消」按鈕
+                if (target.id === 'cancel-btn') {
+                    document.getElementById('add-form').style.display = 'none';
+                }
+                // 點擊「刪除」按鈕
+                if (target.classList.contains('delete-btn')) {
+                    const id = parseInt(target.dataset.id);
+                    const type = target.dataset.type;
+                    if (confirm('確定要刪除這筆資料嗎？')) {
+                        if(Array.isArray(db[type])) {
+                            db[type] = db[type].filter(item => item.id !== id);
+                            saveDb();
+                            loadPage();
+                        }
+                    }
+                }
+                // 點擊「儲存」按鈕
+                if (target.id === 'save-btn') {
+                    const type = target.dataset.type;
+                    let newItem = { id: Date.now() };
+                    let isValid = true;
+
+                    if (type === 'opportunities') {
+                        newItem.name = document.getElementById('opp-name').value;
+                        newItem.customer = document.getElementById('opp-customer').value;
+                        newItem.amount = parseInt(document.getElementById('opp-amount').value) || 0;
+                        newItem.actualAmount = parseInt(document.getElementById('opp-actual-amount').value) || 0;
+                        newItem.owner = document.getElementById('opp-owner').value;
+                        newItem.stage = '新建立';
+                        if (!newItem.name || !newItem.customer) isValid = false;
+                    } else if (type === 'customers') {
+                        newItem.name = document.getElementById('cust-name').value;
+                        newItem.contact = document.getElementById('cust-contact').value;
+                        newItem.phone = document.getElementById('cust-phone').value;
+                        if (!newItem.name) isValid = false;
+                    } else if (type === 'projects') {
+                        newItem.name = document.getElementById('proj-name').value;
+                        newItem.customer = document.getElementById('proj-customer').value;
+                        newItem.manager = document.getElementById('proj-manager').value;
+                        newItem.status = document.getElementById('proj-status').value;
+                        if (!newItem.name || !newItem.customer) isValid = false;
+                    } else if (type === 'maintenance') {
+                        newItem.ticket = 'T' + Date.now(); // 自動產生單號
+                        newItem.customer = document.getElementById('maint-customer').value;
+                        newItem.subject = document.getElementById('maint-subject').value;
+                        newItem.status = document.getElementById('maint-status').value;
+                        if (!newItem.customer || !newItem.subject) isValid = false;
+                    }
+
+                    if (isValid) {
+                        db[type].push(newItem);
+                        saveDb();
+                        loadPage();
+                    } else {
+                        alert('請填寫所有必填欄位！');
+                    }
+                }
+            });
+
+            // =======================================================
+            // 程式進入點
+            // =======================================================
+            initDatabase();
+            loadPage();
+        });
+    </script>
+
+</body>
+</html>
